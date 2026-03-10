@@ -14,13 +14,19 @@ public class WeatherModel {
     private int weatherConditionCode;
     private boolean isDay;
 
+    // Sun Stats
+    private String sunriseTime;
+    private String sunsetTime;
+
     // Forecasts
     private List<HourlyForecastModel> hourlyForecast;
     private List<DailyForecastModel> weeklyForecast;
 
+    // The Giant Constructor
     public WeatherModel(double currentTemp, double feelsLikeTemp, double yesterdayTemp,
                         double rainVolumeMm, int humidityPercent, double windSpeed,
                         double uvIndex, int weatherConditionCode, boolean isDay,
+                        String sunriseTime, String sunsetTime,
                         List<HourlyForecastModel> hourlyForecast,
                         List<DailyForecastModel> weeklyForecast) {
         this.currentTemp = currentTemp;
@@ -31,12 +37,14 @@ public class WeatherModel {
         this.windSpeed = windSpeed;
         this.uvIndex = uvIndex;
         this.weatherConditionCode = weatherConditionCode;
+        this.isDay = isDay;
+        this.sunriseTime = sunriseTime;
+        this.sunsetTime = sunsetTime;
         this.hourlyForecast = hourlyForecast;
         this.weeklyForecast = weeklyForecast;
-        this.isDay = isDay;
     }
 
-    // Getters for all variables
+    // Getters
     public double getCurrentTemp() { return currentTemp; }
     public double getFeelsLikeTemp() { return feelsLikeTemp; }
     public double getYesterdayTemp() { return yesterdayTemp; }
@@ -45,9 +53,9 @@ public class WeatherModel {
     public double getWindSpeed() { return windSpeed; }
     public double getUvIndex() { return uvIndex; }
     public int getWeatherConditionCode() { return weatherConditionCode; }
-
-    public  boolean getIsDay(){ return isDay;
-    }
+    public boolean getIsDay() { return isDay; }
+    public String getSunriseTime() { return sunriseTime; }
+    public String getSunsetTime() { return sunsetTime; }
     public List<HourlyForecastModel> getHourlyForecast() { return hourlyForecast; }
     public List<DailyForecastModel> getWeeklyForecast() { return weeklyForecast; }
 }

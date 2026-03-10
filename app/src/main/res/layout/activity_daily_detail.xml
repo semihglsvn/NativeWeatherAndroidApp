@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:gravity="center_horizontal">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:id="@+id/tvBackBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="&lt; BACK"
+                android:textColor="#FFFFFF"
+                android:textSize="24sp"
+                android:fontFamily="@font/monogram_extended"
+                android:padding="8dp"/>
+        </RelativeLayout>
+
+        <ImageView
+            android:id="@+id/ivDetailIcon"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/tvDetailDay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Wednesday"
+            android:textColor="#FFFFFF"
+            android:textSize="48sp"
+            android:fontFamily="@font/monogram_extended"/>
+
+        <TextView
+            android:id="@+id/tvDetailDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="March 4, 2026"
+            android:textColor="#AAAAAA"
+            android:textSize="20sp"
+            android:layout_marginBottom="24dp"
+            android:fontFamily="@font/monogram_extended"/>
+
+        <TextView
+            android:id="@+id/tvDetailTemps"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="24° / 12°"
+            android:textColor="#FFFFFF"
+            android:textSize="48sp"
+            android:fontFamily="@font/monogram_extended"
+            android:layout_marginBottom="32dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1E1E1E"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PRECIPITATION"
+                android:textColor="#87CEEB"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+
+            <TextView
+                android:id="@+id/tvDetailRain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chance: 0%  |  Amount: 0.0mm"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1E1E1E"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="WIND &amp; UV INDEX"
+                android:textColor="#87CEEB"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+
+            <TextView
+                android:id="@+id/tvDetailWindUv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Wind: 10 km/h  |  UV: 4 (Moderate)"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1E1E1E"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SUN CYCLE"
+                android:textColor="#87CEEB"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+
+            <TextView
+                android:id="@+id/tvDetailSun"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sunrise: 06:30  |  Sunset: 19:45"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:fontFamily="@font/monogram_extended"/>
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
