@@ -44,15 +44,20 @@ public class DailyAdapter extends RecyclerView.Adapter<DailyAdapter.DailyViewHol
         DailyForecastModel day = forecastList.get(position);
 
         // 1. Safe Date Formatting
+// 1. Safe Date Formatting
         String displayDay = day.getDate();
         try {
-            SimpleDateFormat inFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+            // We use Locale.ENGLISH here too just to be safe when reading "yyyy-MM-dd"
+            SimpleDateFormat inFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH);
             Date date = inFormat.parse(day.getDate());
             if (date != null) {
-                SimpleDateFormat outFormat = new SimpleDateFormat("EEEE", Locale.getDefault());
+                // This forces the output to always be English (e.g., "Wednesday")
+                SimpleDateFormat outFormat = new SimpleDateFormat("EEEE", Locale.ENGLISH);
                 displayDay = outFormat.format(date);
             }
         } catch (ParseException e) {
+            // If something goes wrong, it prints the error to Logcat
+            // and just safely displays the raw date (e.g. "2026-03-11") instead of crashing.
             e.printStackTrace();
         }
         holder.tvDailyDay.setText(displayDay);

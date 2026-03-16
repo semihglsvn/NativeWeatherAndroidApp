@@ -17,14 +17,12 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.Filter;
 import android.widget.ImageView;
 import android.widget.ListPopupWindow;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -44,7 +43,7 @@ import com.example.nativeweatherapp.models.WeatherModel;
 import com.example.nativeweatherapp.network.GeocodingClient;
 import com.example.nativeweatherapp.network.WeatherApiClient;
 import com.example.nativeweatherapp.widget.WeatherWidgetProvider;
-import com.example.nativeweatherapp.worker.WeatherDailyWorker;
+import com.example.nativeweatherapp.worker.WidgetUpdateWorker;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 
@@ -70,7 +69,7 @@ public class MainActivity extends AppCompatActivity {
     private SharedPreferences prefs;
     private WeatherModel currentWeather;
 
-    // NEW: Our custom, override-proof dropdown menu
+    private long latestSearchTime = 0;
     private ListPopupWindow historyPopup;
 
     private final ActivityResultLauncher<String> requestPermissionLauncher =
@@ -149,13 +148,13 @@ public class MainActivity extends AppCompatActivity {
 
         // Show history when clicking into the search bar
         etSearchCity.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && etSearchCity.getText().toString().isEmpty()) {
+            if (hasFocus && etSearchCity.getText().toString().trim().isEmpty()) {
                 showHistoryPopup();
             }
         });
 
         etSearchCity.setOnClickListener(v -> {
-            if (etSearchCity.getText().toString().isEmpty()) {
+            if (etSearchCity.getText().toString().trim().isEmpty()) {
                 showHistoryPopup();
             }
         });
@@ -169,24 +168,36 @@ public class MainActivity extends AppCompatActivity {
                 if (s.length() == 0) {
                     showHistoryPopup();
                 } else {
-                    // Instantly vanish the history popup if they start typing
+                    // Hide history popup if they start typing
                     if (historyPopup != null && historyPopup.isShowing()) {
                         historyPopup.dismiss();
                     }
 
                     if (s.length() >= 2) {
+                        final long searchTime = System.currentTimeMillis();
+                        latestSearchTime = searchTime;
+
                         geocoder.searchCities(s.toString(), new GeocodingClient.CitySearchCallback() {
                             @Override
                             public void onSuccess(List<LocationModel> cities) {
                                 runOnUiThread(() -> {
+                                    if (searchTime != latestSearchTime) return;
+
                                     currentSuggestions.clear();
-                                    currentSuggestions.addAll(cities);
                                     adapter.clear();
+
+                                    // Filter out duplicate city names
+                                    List<String> seenNames = new ArrayList<>();
                                     for (LocationModel city : cities) {
-                                        adapter.add(city.getCityName());
+                                        String name = city.getCityName();
+                                        if (!seenNames.contains(name)) {
+                                            seenNames.add(name);
+                                            currentSuggestions.add(city);
+                                            adapter.add(name);
+                                        }
                                     }
                                     adapter.notifyDataSetChanged();
-                                    etSearchCity.showDropDown(); // Let the native bar handle the live API
+                                    etSearchCity.showDropDown();
                                 });
                             }
                             @Override
@@ -202,14 +213,18 @@ public class MainActivity extends AppCompatActivity {
 
         // Click listener for LIVE API searches
         etSearchCity.setOnItemClickListener((parent, view, position, id) -> {
-            if (position < currentSuggestions.size()) {
-                LocationModel selectedCity = currentSuggestions.get(position);
-                closeKeyboardAndFetch(selectedCity);
+            String clickedText = (String) parent.getItemAtPosition(position);
+
+            // Perfectly match the string you clicked with the hidden data
+            for (LocationModel city : currentSuggestions) {
+                if (city.getCityName().equalsIgnoreCase(clickedText.trim())) {
+                    closeKeyboardAndFetch(city);
+                    break;
+                }
             }
         });
     }
 
-    // NEW: The bulletproof History Popup
     private void showHistoryPopup() {
         String history = prefs.getString("SEARCH_HISTORY", "");
         if (history.isEmpty()) return;
@@ -230,17 +245,20 @@ public class MainActivity extends AppCompatActivity {
 
         if (historyPopup == null) {
             historyPopup = new ListPopupWindow(this);
-            historyPopup.setAnchorView(etSearchCity); // Locks it to the bottom of the search bar
+            historyPopup.setAnchorView(etSearchCity);
 
-            // Click listener for HISTORY searches
-            historyPopup.setOnItemClickListener((parent, view, position, id) -> {
-                LocationModel loc = historyLocs.get(position);
-                historyPopup.dismiss();
-                closeKeyboardAndFetch(loc);
-            });
+            // This completely stops the "Requires Double Click" issue
+            historyPopup.setModal(true);
+            historyPopup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
         }
 
-        // Give the popup the history data and force it open
+        // Must be outside the 'if' block to avoid the "stale list" bug
+        historyPopup.setOnItemClickListener((parent, view, position, id) -> {
+            LocationModel loc = historyLocs.get(position);
+            historyPopup.dismiss();
+            closeKeyboardAndFetch(loc);
+        });
+
         ArrayAdapter<String> historyAdapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, displayNames);
         historyPopup.setAdapter(historyAdapter);
         historyPopup.show();
@@ -249,6 +267,7 @@ public class MainActivity extends AppCompatActivity {
     private void closeKeyboardAndFetch(LocationModel loc) {
         etSearchCity.clearFocus();
         etSearchCity.setText("");
+        etSearchCity.dismissDropDown(); // Force dropdown closed
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         imm.hideSoftInputFromWindow(etSearchCity.getWindowToken(), 0);
 
@@ -346,8 +365,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void scheduleDailyNotification() {
-        PeriodicWorkRequest dailyWorkRequest = new PeriodicWorkRequest.Builder(WeatherDailyWorker.class, 24, TimeUnit.HOURS).build();
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("DailyWeatherBriefing", ExistingPeriodicWorkPolicy.KEEP, dailyWorkRequest);
+        // This is the only one you need for the final app
+        PeriodicWorkRequest widgetRequest = new PeriodicWorkRequest.Builder(
+                WidgetUpdateWorker.class, 30, TimeUnit.MINUTES)
+                .build();
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "WidgetAutoUpdate",
+                ExistingPeriodicWorkPolicy.KEEP, // Keep existing timer if it's already running
+                widgetRequest
+        );
     }
 
     private void updateUI(String cityName, WeatherModel weather) {
@@ -387,6 +414,7 @@ public class MainActivity extends AppCompatActivity {
 
         addToHistory(cleanName, (float)prefs.getFloat("SAVED_LAT", 0), (float)prefs.getFloat("SAVED_LON", 0));
 
+        // Ping the widget so it redraws its interface
         Intent intent = new Intent(this, WeatherWidgetProvider.class);
         intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
         int[] ids = AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, WeatherWidgetProvider.class));
